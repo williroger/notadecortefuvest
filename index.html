@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Desempenho FUVEST / USP</title>
+  <style>
+    :root {
+      --primary: #0f172a;
+      --primary-light: #1e293b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #334155;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+      padding: 30px 20px;
+      border-radius: 12px;
+      margin-bottom: 25px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      color: #94a3b8;
+      font-size: 1rem;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 25px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 15px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input, select {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .table-container {
+      overflow-x: auto;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background-color: #f1f5f9;
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    tr:hover {
+      background-color: #f8fafc;
+    }
+
+    .status-pass { color: var(--success); font-weight: 600; }
+    .status-fail { color: var(--danger); font-weight: 600; }
+
+    .sim-result {
+      margin-top: 15px;
+      padding: 15px;
+      border-radius: 8px;
+      background-color: #f1f5f9;
+      font-weight: 600;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+      th, td { padding: 10px; font-size: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>Simulador de Desempenho FUVEST / USP</h1>
+      <p>Simule sua pontuação da 1ª fase e veja onde você alcançaria a nota de corte</p>
+    </header>
+
+    <div class="card">
+      <h2 style="margin-bottom: 15px; font-size: 1.25rem;">Simule seu Desempenho na 1ª Fase</h2>
+      <div class="filters-grid">
+        <div class="form-group">
+          <label for="sim-score">Sua Pontuação na 1ª Fase (0 a 90):</label>
+          <input type="number" id="sim-score" min="0" max="90" placeholder="Ex: 58" oninput="runSimulation()" />
+        </div>
+        <div class="form-group">
+          <label for="sim-cota">Sua Modalidade / Cota:</label>
+          <select id="sim-cota" onchange="runSimulation()">
+            <option value="Ampla Concorrência">Ampla Concorrência (AC)</option>
+            <option value="Candidatos de Escola Pública">Escola Pública (EP)</option>
+            <option value="Candidatos de Escola Pública − Grupo PPI">Escola Pública - Grupo PPI</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="sim-search">Buscar Carreira:</label>
+          <input type="text" id="sim-search" placeholder="Ex: Medicina, Computação..." oninput="runSimulation()" />
+        </div>
+      </div>
+      <div id="sim-summary" class="sim-result" style="display: none;"></div>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Carreira</th>
+            <th>Nota Mínima Exigida</th>
+            <th>Sua Nota</th>
+            <th>Resultado 1ª Fase</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-simulador"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const dataFase1 = [
+      { "codigo": 101, "carreira": "Biotecnologia", "pontos_minimos": { "Ampla Concorrência": 56, "Candidatos de Escola Pública": 42, "Candidatos de Escola Pública − Grupo PPI": 29 } },
+      { "codigo": 102, "carreira": "Ciências Biológicas", "pontos_minimos": { "Ampla Concorrência": 57, "Candidatos de Escola Pública": 49, "Candidatos de Escola Pública − Grupo PPI": 34 } },
+      { "codigo": 103, "carreira": "Ciências Biomédicas", "pontos_minimos": { "Ampla Concorrência": 62, "Candidatos de Escola Pública": 52, "Candidatos de Escola Pública − Grupo PPI": 45 } },
+      { "codigo": 104, "carreira": "Ciências dos Alimentos", "pontos_minimos": { "Ampla Concorrência": 51, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 105, "carreira": "Educação Física", "pontos_minimos": { "Ampla Concorrência": 43, "Candidatos de Escola Pública": 29, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 106, "carreira": "Enfermagem", "pontos_minimos": { "Ampla Concorrência": 47, "Candidatos de Escola Pública": 35, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 107, "carreira": "Farmácia", "pontos_minimos": { "Ampla Concorrência": 58, "Candidatos de Escola Pública": 46, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 108, "carreira": "Fisioterapia", "pontos_minimos": { "Ampla Concorrência": 59, "Candidatos de Escola Pública": 47, "Candidatos de Escola Pública − Grupo PPI": 40 } },
+      { "codigo": 109, "carreira": "Fonoaudiologia", "pontos_minimos": { "Ampla Concorrência": 50, "Candidatos de Escola Pública": 39, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 110, "carreira": "Gerontologia", "pontos_minimos": { "Ampla Concorrência": 27, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 111, "carreira": "Medicina", "pontos_minimos": { "Ampla Concorrência": 80, "Candidatos de Escola Pública": 72, "Candidatos de Escola Pública − Grupo PPI": 60 } },
+      { "codigo": 112, "carreira": "Medicina Veterinária", "pontos_minimos": { "Ampla Concorrência": 59, "Candidatos de Escola Pública": 50, "Candidatos de Escola Pública − Grupo PPI": 38 } },
+      { "codigo": 113, "carreira": "Nutrição", "pontos_minimos": { "Ampla Concorrência": 55, "Candidatos de Escola Pública": 46, "Candidatos de Escola Pública − Grupo PPI": 35 } },
+      { "codigo": 114, "carreira": "Obstetrícia", "pontos_minimos": { "Ampla Concorrência": 38, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 115, "carreira": "Odontologia", "pontos_minimos": { "Ampla Concorrência": 53, "Candidatos de Escola Pública": 39, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 116, "carreira": "Psicologia", "pontos_minimos": { "Ampla Concorrência": 67, "Candidatos de Escola Pública": 57, "Candidatos de Escola Pública − Grupo PPI": 48 } },
+      { "codigo": 117, "carreira": "Psicologia", "pontos_minimos": { "Ampla Concorrência": 69, "Candidatos de Escola Pública": 58, "Candidatos de Escola Pública − Grupo PPI": 49 } },
+      { "codigo": 118, "carreira": "Saúde Pública", "pontos_minimos": { "Ampla Concorrência": 49, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 119, "carreira": "Terapia Ocupacional", "pontos_minimos": { "Ampla Concorrência": 53, "Candidatos de Escola Pública": 46, "Candidatos de Escola Pública − Grupo PPI": 34 } },
+      { "codigo": 120, "carreira": "Zootecnia", "pontos_minimos": { "Ampla Concorrência": 43, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 199, "carreira": "Treinamento Biológicas", "pontos_minimos": { "Ampla Concorrência": 62, "Candidatos de Escola Pública": 40, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 201, "carreira": "Engenharia Agronômica; Engenharia Bioquímica; Engenharia Florestal", "pontos_minimos": { "Ampla Concorrência": 47, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 301, "carreira": "Ciências da Natureza", "pontos_minimos": { "Ampla Concorrência": 43, "Candidatos de Escola Pública": 29, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 302, "carreira": "Ciências Exatas", "pontos_minimos": { "Ampla Concorrência": 27, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 303, "carreira": "Computação", "pontos_minimos": { "Ampla Concorrência": 64, "Candidatos de Escola Pública": 55, "Candidatos de Escola Pública − Grupo PPI": 42 } },
+      { "codigo": 304, "carreira": "Engenharia Aeronáutica", "pontos_minimos": { "Ampla Concorrência": 75, "Candidatos de Escola Pública": 63, "Candidatos de Escola Pública − Grupo PPI": 39 } },
+      { "codigo": 305, "carreira": "Engenharia Ambiental", "pontos_minimos": { "Ampla Concorrência": 41, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 306, "carreira": "Engenharia Civil", "pontos_minimos": { "Ampla Concorrência": 58, "Candidatos de Escola Pública": 43, "Candidatos de Escola Pública − Grupo PPI": 29 } },
+      { "codigo": 307, "carreira": "Engenharia de Materiais", "pontos_minimos": { "Ampla Concorrência": 54, "Candidatos de Escola Pública": 29, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 308, "carreira": "Engenharia Elétrica e de Computação", "pontos_minimos": { "Ampla Concorrência": 66, "Candidatos de Escola Pública": 50, "Candidatos de Escola Pública − Grupo PPI": 29 } },
+      { "codigo": 309, "carreira": "Engenharia Física; Engenharia de Produção; Engenharia Química", "pontos_minimos": { "Ampla Concorrência": 52, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 310, "carreira": "Engenharia Mecânica; Engenharia Mecatrônica; Engenharia de Produção", "pontos_minimos": { "Ampla Concorrência": 67, "Candidatos de Escola Pública": 49, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 311, "carreira": "Engenharias", "pontos_minimos": { "Ampla Concorrência": 69, "Candidatos de Escola Pública": 47, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 312, "carreira": "Engenharias FZEA", "pontos_minimos": { "Ampla Concorrência": 27, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 313, "carreira": "Física / Física Computacional / Física Biomolecular / Meteorologia / Geofísic...", "pontos_minimos": { "Ampla Concorrência": 48, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 314, "carreira": "Física Médica", "pontos_minimos": { "Ampla Concorrência": 52, "Candidatos de Escola Pública": 32, "Candidatos de Escola Pública − Grupo PPI": 29 } },
+      { "codigo": 315, "carreira": "Geociências e Educação Ambiental", "pontos_minimos": { "Ampla Concorrência": 28, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 316, "carreira": "Geologia", "pontos_minimos": { "Ampla Concorrência": 43, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 317, "carreira": "Informática Biomédica", "pontos_minimos": { "Ampla Concorrência": 33, "Candidatos de Escola Pública": 30, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 318, "carreira": "Licenciatura em Matemática / Física", "pontos_minimos": { "Ampla Concorrência": 27, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 319, "carreira": "Oceanografia", "pontos_minimos": { "Ampla Concorrência": 38, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 320, "carreira": "Química", "pontos_minimos": { "Ampla Concorrência": 39, "Candidatos de Escola Pública": 28, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 321, "carreira": "Química", "pontos_minimos": { "Ampla Concorrência": 50, "Candidatos de Escola Pública": 34, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 322, "carreira": "Sistemas de Informação", "pontos_minimos": { "Ampla Concorrência": 56, "Candidatos de Escola Pública": 48, "Candidatos de Escola Pública − Grupo PPI": 34 } },
+      { "codigo": 399, "carreira": "Treinamento Exatas", "pontos_minimos": { "Ampla Concorrência": 65, "Candidatos de Escola Pública": 41, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 501, "carreira": "Administração, Ciências Contábeis, Ciências Econômicas, Finanças e Negó...", "pontos_minimos": { "Ampla Concorrência": 54, "Candidatos de Escola Pública": 38, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 502, "carreira": "Administração, Ciências Atuariais, Ciências Contábeis e Ciências Econômic...", "pontos_minimos": { "Ampla Concorrência": 61, "Candidatos de Escola Pública": 49, "Candidatos de Escola Pública − Grupo PPI": 29 } },
+      { "codigo": 503, "carreira": "Ciências Econômicas e Administração", "pontos_minimos": { "Ampla Concorrência": 56, "Candidatos de Escola Pública": 43, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 504, "carreira": "Arquitetura", "pontos_minimos": { "Ampla Concorrência": 63, "Candidatos de Escola Pública": 51, "Candidatos de Escola Pública − Grupo PPI": 38 } },
+      { "codigo": 505, "carreira": "Arquitetura", "pontos_minimos": { "Ampla Concorrência": 60, "Candidatos de Escola Pública": 48, "Candidatos de Escola Pública − Grupo PPI": 30 } },
+      { "codigo": 506, "carreira": "Artes Cênicas", "pontos_minimos": { "Ampla Concorrência": 55, "Candidatos de Escola Pública": 46, "Candidatos de Escola Pública − Grupo PPI": 38 } },
+      { "codigo": 507, "carreira": "Artes Visuais", "pontos_minimos": { "Ampla Concorrência": 61, "Candidatos de Escola Pública": 54, "Candidatos de Escola Pública − Grupo PPI": 40 } },
+      { "codigo": 508, "carreira": "Audiovisual", "pontos_minimos": { "Ampla Concorrência": 65, "Candidatos de Escola Pública": 56, "Candidatos de Escola Pública − Grupo PPI": 49 } },
+      { "codigo": 509, "carreira": "Biblioteconomia e Ciência da Informação", "pontos_minimos": { "Ampla Concorrência": 35, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 510, "carreira": "Ciências Sociais", "pontos_minimos": { "Ampla Concorrência": 48, "Candidatos de Escola Pública": 30, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 511, "carreira": "Design", "pontos_minimos": { "Ampla Concorrência": 60, "Candidatos de Escola Pública": 55, "Candidatos de Escola Pública − Grupo PPI": 44 } },
+      { "codigo": 512, "carreira": "Direito", "pontos_minimos": { "Ampla Concorrência": 66, "Candidatos de Escola Pública": 54, "Candidatos de Escola Pública − Grupo PPI": 43 } },
+      { "codigo": 513, "carreira": "Editoração", "pontos_minimos": { "Ampla Concorrência": 53, "Candidatos de Escola Pública": 42, "Candidatos de Escola Pública − Grupo PPI": 30 } },
+      { "codigo": 514, "carreira": "Educomunicação", "pontos_minimos": { "Ampla Concorrência": 41, "Candidatos de Escola Pública": 33, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 515, "carreira": "Filosofia", "pontos_minimos": { "Ampla Concorrência": 39, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 516, "carreira": "Geografia", "pontos_minimos": { "Ampla Concorrência": 40, "Candidatos de Escola Pública": 28, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 517, "carreira": "Gestão Ambiental", "pontos_minimos": { "Ampla Concorrência": 27, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 518, "carreira": "Gestão de Políticas Públicas", "pontos_minimos": { "Ampla Concorrência": 43, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 519, "carreira": "História", "pontos_minimos": { "Ampla Concorrência": 49, "Candidatos de Escola Pública": 31, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 520, "carreira": "Jornalismo", "pontos_minimos": { "Ampla Concorrência": 62, "Candidatos de Escola Pública": 56, "Candidatos de Escola Pública − Grupo PPI": 47 } },
+      { "codigo": 521, "carreira": "Letras", "pontos_minimos": { "Ampla Concorrência": 37, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 522, "carreira": "Marketing", "pontos_minimos": { "Ampla Concorrência": 47, "Candidatos de Escola Pública": 35, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 523, "carreira": "Música", "pontos_minimos": { "Ampla Concorrência": 47, "Candidatos de Escola Pública": 32, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 524, "carreira": "Música", "pontos_minimos": { "Ampla Concorrência": 27, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 525, "carreira": "Pedagogia", "pontos_minimos": { "Ampla Concorrência": 41, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 526, "carreira": "Pedagogia", "pontos_minimos": { "Ampla Concorrência": 38, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 527, "carreira": "Publicidade e Propaganda", "pontos_minimos": { "Ampla Concorrência": 59, "Candidatos de Escola Pública": 52, "Candidatos de Escola Pública − Grupo PPI": 47 } },
+      { "codigo": 528, "carreira": "Relações Internacionais", "pontos_minimos": { "Ampla Concorrência": 67, "Candidatos de Escola Pública": 58, "Candidatos de Escola Pública − Grupo PPI": 48 } },
+      { "codigo": 529, "carreira": "Relações Públicas", "pontos_minimos": { "Ampla Concorrência": 55, "Candidatos de Escola Pública": 47, "Candidatos de Escola Pública − Grupo PPI": 38 } },
+      { "codigo": 530, "carreira": "Têxtil e Moda", "pontos_minimos": { "Ampla Concorrência": 52, "Candidatos de Escola Pública": 44, "Candidatos de Escola Pública − Grupo PPI": 33 } },
+      { "codigo": 531, "carreira": "Turismo", "pontos_minimos": { "Ampla Concorrência": 42, "Candidatos de Escola Pública": 27, "Candidatos de Escola Pública − Grupo PPI": 27 } },
+      { "codigo": 599, "carreira": "Treinamento Humanas", "pontos_minimos": { "Ampla Concorrência": 60, "Candidatos de Escola Pública": 38, "Candidatos de Escola Pública − Grupo PPI": 27 } }
+    ];
+
+    function runSimulation() {
+      const scoreVal = document.getElementById('sim-score').value;
+      const cota = document.getElementById('sim-cota').value;
+      const searchVal = document.getElementById('sim-search').value.toLowerCase().trim();
+      const summaryDiv = document.getElementById('sim-summary');
+      const tbody = document.getElementById('tbody-simulador');
+
+      tbody.innerHTML = '';
+
+      const userScore = scoreVal !== '' ? parseFloat(scoreVal) : null;
+
+      if (userScore !== null && !isNaN(userScore)) {
+        let approvedCount = 0;
+        let totalCount = dataFase1.length;
+
+        dataFase1.forEach(item => {
+          const minScore = item.pontos_minimos[cota];
+          if (userScore >= minScore) {
+            approvedCount++;
+          }
+        });
+
+        summaryDiv.style.display = 'block';
+        summaryDiv.innerHTML = `Com <strong>${userScore} pontos</strong> na modalidade <strong>${cota}</strong>, você seria classificado(a) para a 2ª fase em <strong>${approvedCount} de ${totalCount} carreiras</strong>.`;
+      } else {
+        summaryDiv.style.display = 'none';
+      }
+
+      const filteredData = dataFase1.filter(item => {
+        const text = (item.codigo + ' ' + item.carreira).toLowerCase();
+        return text.includes(searchVal);
+      });
+
+      filteredData.forEach(item => {
+        const minScore = item.pontos_minimos[cota] ?? '-';
+        let status = '-';
+
+        if (userScore !== null && !isNaN(userScore)) {
+          if (userScore >= minScore) {
+            status = '<span class="status-pass">Aprovado(a)</span>';
+          } else {
+            status = '<span class="status-fail">Não aprovado(a)</span>';
+          }
+        }
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.codigo}</td>
+          <td>${item.carreira}</td>
+          <td>${minScore}</td>
+          <td>${userScore !== null ? userScore : '-'}</td>
+          <td>${status}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Renderiza a tabela ao carregar a página
+    window.onload = runSimulation;
+  </script>
+</body>
+</html>
